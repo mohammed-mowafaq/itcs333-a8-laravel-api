@@ -3,34 +3,57 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
-    // TODO: implement the five REST actions per the README contract.
-
-    public function index()
+    public function index(): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return response()->json([
+            'data' => Item::orderBy('id')->get(),
+        ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $validated = $request->validate($this->rules());
+
+        $item = Item::create($validated);
+
+        return response()->json($item->fresh(), 201);
     }
 
-    public function show(string $id)
+    public function show(Item $item): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return response()->json($item);
     }
 
-    public function update(Request $request, string $id)
+    public function update(Request $request, Item $item): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $partial = $request->isMethod('PATCH');
+        $validated = $request->validate($this->rules($partial));
+
+        $item->update($validated);
+
+        return response()->json($item->fresh());
     }
 
-    public function destroy(string $id)
+    public function destroy(Item $item): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    private function rules(bool $partial = false): array
+    {
+        $required = $partial ? ['sometimes', 'required'] : ['required'];
+
+        return [
+            'name' => [...$required, 'string', 'max:255'],
+            'price' => [...$required, 'numeric', 'min:0'],
+            'stock' => ['sometimes', 'integer', 'min:0'],
+        ];
     }
 }
